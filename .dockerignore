@@ -1,0 +1,8 @@
+target
+.git
+.gitignore
+dev
+.data
+deploy
+tests
+*.md

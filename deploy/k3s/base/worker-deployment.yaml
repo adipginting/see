@@ -1,0 +1,53 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: worker
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: worker
+  template:
+    metadata:
+      labels:
+        app: worker
+    spec:
+      imagePullSecrets:
+        - name: ghcr-cred
+      # Give an in-flight decode/replicate time to finish.
+      terminationGracePeriodSeconds: 90
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+      containers:
+        - name: worker
+          image: ghcr.io/CHANGE_ME/see-api:latest
+          command: ["/usr/local/bin/see", "worker"]
+          envFrom:
+            - configMapRef:
+                name: see-config
+            - secretRef:
+                name: see-secrets
+          volumeMounts:
+            - name: media
+              mountPath: /data/media
+            - name: tmp
+              mountPath: /tmp
+          resources:
+            requests:
+              cpu: 200m
+              memory: 256Mi
+            limits:
+              # Image decode of a 25 MB / ~80 MP source is the memory high-water mark.
+              cpu: "2"
+              memory: 1Gi
+          securityContext:
+            readOnlyRootFilesystem: true
+      volumes:
+        - name: media
+          persistentVolumeClaim:
+            claimName: media
+        - name: tmp
+          emptyDir: {}

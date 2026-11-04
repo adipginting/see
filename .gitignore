@@ -1,0 +1,9 @@
+/target
+.env
+deploy/k3s/secrets.yaml
+.data/
+
+# Local TLS material: keys must never be committed.
+dev/tls/*.key
+dev/tls/*.csr
+dev/tls/*.srl

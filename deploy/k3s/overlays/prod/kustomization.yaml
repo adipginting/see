@@ -1,0 +1,21 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+# Pin real image digests/tags per deploy (set newTag to the git SHA from CI).
+images:
+  - name: ghcr.io/CHANGE_ME/see-api
+    newTag: REPLACE_WITH_SHA
+  - name: ghcr.io/CHANGE_ME/see-web
+    newTag: REPLACE_WITH_SHA
+patches:
+  - target:
+      kind: Ingress
+      name: see
+    patch: |-
+      - op: replace
+        path: /spec/rules/0/host
+        value: see.example.com
+      - op: replace
+        path: /spec/tls/0/hosts/0
+        value: see.example.com

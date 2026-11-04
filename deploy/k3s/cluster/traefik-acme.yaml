@@ -1,0 +1,17 @@
+# Cluster-level: enable Traefik's built-in ACME (Let's Encrypt) resolver.
+# k3s ships Traefik as a HelmChart; this configures it without installing cert-manager.
+# Apply to kube-system:  kubectl apply -f cluster/traefik-acme.yaml
+apiVersion: helm.cattle.io/v1
+kind: HelmChartConfig
+metadata:
+  name: traefik
+  namespace: kube-system
+spec:
+  valuesContent: |-
+    additionalArguments:
+      - "--certificatesresolvers.le.acme.email=you@example.com"
+      - "--certificatesresolvers.le.acme.storage=/data/acme.json"
+      - "--certificatesresolvers.le.acme.tlschallenge=true"
+    persistence:
+      enabled: true
+      size: 128Mi

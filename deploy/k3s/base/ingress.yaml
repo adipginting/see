@@ -1,0 +1,47 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: see
+  annotations:
+    # Traefik's built-in ACME resolver (configured cluster-wide, see cluster/traefik-acme.yaml).
+    traefik.ingress.kubernetes.io/router.tls.certresolver: le
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - see.example.com
+      secretName: see-tls
+  rules:
+    - host: see.example.com
+      http:
+        paths:
+          # Same origin for app + API + media: first-party session cookies, no CORS.
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: api
+                port:
+                  number: 8080
+          - path: /media
+            pathType: Prefix
+            backend:
+              service:
+                name: api
+                port:
+                  number: 8080
+          # Public share links: /s/{token}/... served by the API, no session.
+          - path: /s
+            pathType: Prefix
+            backend:
+              service:
+                name: api
+                port:
+                  number: 8080
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: web
+                port:
+                  number: 3000

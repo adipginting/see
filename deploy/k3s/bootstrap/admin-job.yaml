@@ -1,0 +1,58 @@
+# One-shot: create the first admin. Invite-only means there is otherwise no way
+# to get a first user. NOT part of the Kustomize base (must run exactly once).
+#
+#   kubectl -n see apply -f bootstrap/admin-job.yaml
+#   kubectl -n see logs job/see-bootstrap-admin
+#
+# Safe to re-run after deleting the Job; the insert fails harmlessly if the
+# user already exists.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: see-bootstrap-admin
+  namespace: see
+spec:
+  backoffLimit: 1
+  ttlSecondsAfterFinished: 86400
+  template:
+    spec:
+      restartPolicy: Never
+      imagePullSecrets:
+        - name: ghcr-cred
+      containers:
+        - name: bootstrap
+          image: ghcr.io/CHANGE_ME/see-api:REPLACE_WITH_SHA
+          command: ["/usr/local/bin/see", "admin", "create-user"]
+          args:
+            - "--email"
+            - "$(BOOTSTRAP_EMAIL)"
+            - "--handle"
+            - "$(BOOTSTRAP_HANDLE)"
+            - "--password"
+            - "$(BOOTSTRAP_PASSWORD)"
+            - "--role"
+            - "admin"
+          envFrom:
+            - configMapRef:
+                name: see-config
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: see-secrets
+                  key: DATABASE_URL
+            - name: BOOTSTRAP_EMAIL
+              valueFrom:
+                secretKeyRef:
+                  name: see-bootstrap
+                  key: email
+            - name: BOOTSTRAP_HANDLE
+              valueFrom:
+                secretKeyRef:
+                  name: see-bootstrap
+                  key: handle
+            - name: BOOTSTRAP_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: see-bootstrap
+                  key: password

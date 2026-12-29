@@ -24,7 +24,7 @@ spec:
       containers:
         - name: worker
           image: ghcr.io/CHANGE_ME/see-api:latest
-          command: ["/usr/local/bin/see", "worker"]
+          command: ["node", "/app/dist/src/bin/see.js", "worker"]
           envFrom:
             - configMapRef:
                 name: see-config
@@ -41,6 +41,8 @@ spec:
               memory: 256Mi
             limits:
               # Image decode of a 25 MB / ~80 MP source is the memory high-water mark.
+              # sharp (libvips) holds the full bitmap in native memory, outside the
+              # JS heap, so the container limit is the real bound.
               cpu: "2"
               memory: 1Gi
           securityContext:

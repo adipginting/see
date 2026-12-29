@@ -1,41 +1,47 @@
 # syntax=docker/dockerfile:1
 
 # ---- build ------------------------------------------------------------------
-FROM rust:1.92-bookworm AS build
+FROM node:22-bookworm-slim AS build
 WORKDIR /app
 
-# Migrations are embedded into the binary by sqlx::migrate!, so they must be
-# present at compile time.
-COPY Cargo.toml Cargo.lock ./
-COPY migrations ./migrations
-COPY src ./src
+ENV PNPM_HOME=/pnpm \
+    PATH="/pnpm:$PATH"
+RUN corepack enable
 
-RUN --mount=type=cache,target=/usr/local/cargo/registry \
-    --mount=type=cache,target=/app/target \
-    cargo build --release --bin see \
- && cp target/release/see /usr/local/bin/see
+# Install with lockfile, then compile TypeScript.
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN --mount=type=cache,target=/root/.cache/pnpm \
+    pnpm install --frozen-lockfile
+
+COPY tsconfig.json ./
+COPY src ./src
+RUN pnpm run build \
+ && pnpm prune --prod
 
 # ---- runtime ----------------------------------------------------------------
-# Pure Rust, no system image libraries needed. debian-slim (not distroless) so
-# we can create uid 10001 to match the k8s securityContext exactly.
-FROM debian:bookworm-slim AS runtime
+FROM node:22-bookworm-slim AS runtime
 
+# Migrations are read at boot (under a pg_advisory_lock), so they ship alongside
+# the compiled app. ca-certificates covers Postgres verify-full + R2 TLS.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates \
  && rm -rf /var/lib/apt/lists/* \
  && useradd --uid 10001 --user-group --no-create-home --shell /usr/sbin/nologin see \
- && mkdir -p /data/media \
- && chown -R 10001:10001 /data
+ && mkdir -p /data/media /app \
+ && chown -R 10001:10001 /data /app
 
-# Outbound TLS (Postgres verify-full, R2) uses the system trust store.
-ENV SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt \
+ENV NODE_ENV=production \
     BIND=0.0.0.0:8080 \
     MEDIA_ROOT=/data/media
 
-COPY --from=build /usr/local/bin/see /usr/local/bin/see
+WORKDIR /app
+COPY --from=build /app/node_modules ./node_modules
+COPY --from=build /app/dist ./dist
+COPY --from=build /app/package.json ./
+COPY migrations ./migrations
 
 USER 10001:10001
 EXPOSE 8080
 
-ENTRYPOINT ["/usr/local/bin/see"]
+ENTRYPOINT ["node", "/app/dist/src/bin/see.js"]
 CMD ["api"]

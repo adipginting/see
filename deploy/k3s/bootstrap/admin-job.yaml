@@ -22,7 +22,7 @@ spec:
       containers:
         - name: bootstrap
           image: ghcr.io/CHANGE_ME/see-api:REPLACE_WITH_SHA
-          command: ["/usr/local/bin/see", "admin", "create-user"]
+          command: ["node", "/app/dist/src/bin/see.js", "admin", "create-user"]
           args:
             - "--email"
             - "$(BOOTSTRAP_EMAIL)"

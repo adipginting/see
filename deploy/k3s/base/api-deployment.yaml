@@ -22,7 +22,7 @@ spec:
       containers:
         - name: api
           image: ghcr.io/CHANGE_ME/see-api:latest
-          command: ["/usr/local/bin/see", "api"]
+          command: ["node", "/app/dist/src/bin/see.js", "api"]
           envFrom:
             - configMapRef:
                 name: see-config

@@ -3,7 +3,7 @@
 A small, invite-only photo sharing app: upload photos, organise them into
 boards, browse a shared feed, and share read-only links with outsiders.
 
-- **Backend:** Rust — [axum](https://github.com/tokio-rs/axum), sqlx, Postgres, `object_store`.
+- **Backend:** TypeScript — [NestJS](https://nestjs.com) (Express), `pg`, Postgres, `sharp`.
 - **Frontend:** TanStack Start (designed, not built yet).
 - **Target:** single-node **k3s** on a VPS; **Postgres on a separate VPS**; originals
   replicated to **Cloudflare R2**.
@@ -12,10 +12,10 @@ boards, browse a shared feed, and share read-only links with outsiders.
 
 | Area | State |
 |---|---|
-| Backend API | Feature-complete for v1 (auth, photos, boards, share links, admin) |
-| Background worker | Implemented (derive / replicate / gc), release build |
-| Tests | 10 passing (7 unit + 3 integration against real Postgres) |
-| Docker image | Built & verified locally (`see-api:dev`, 166 MB, uid 10001) |
+| Backend API | Feature-complete for v1 (auth, photos, boards, share links, admin); ported to NestJS/TypeScript |
+| Background worker | Implemented (derive / replicate / gc), compiled build |
+| Tests | 14 passing (10 unit + 4 integration against real Postgres) |
+| Docker image | Built & verified locally (`see-api:ts-dev`, uid 10001) |
 | k3s manifests | Written, render clean, **not applied** |
 | Frontend | Not started — mockups exist (see `frontend.md`) |
 | Deploy | Blocked on: registry (Docker Hub username), hostname, DB endpoint |
@@ -45,12 +45,12 @@ docker compose -f dev/compose.yml up -d
 cp .env.example .env          # then `set -a; . ./.env; set +a`
 
 # 4. first user + an invite
-cargo run --bin see -- admin create-user --email you@example.com --handle you
-cargo run --bin see -- admin invite
+pnpm dev admin create-user --email you@example.com --handle you
+pnpm dev admin invite
 
 # 5. run it
-cargo run --bin see -- api     # http://127.0.0.1:8080
-cargo run --bin see -- worker  # in another terminal
+pnpm dev api     # http://127.0.0.1:8080
+pnpm dev worker  # in another terminal
 ```
 
 Everything the backend does requires `DATABASE_URL`; see `development.md` for the

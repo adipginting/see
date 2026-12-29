@@ -2,8 +2,9 @@
 
 ## Prerequisites
 
-Rust 1.92+, Docker, and `psql` (for poking the database). No system image
-libraries are needed — the pipeline is pure Rust.
+Node.js 22+, pnpm, Docker, and `psql` (for poking the database). Image work
+uses `sharp`, which ships prebuilt libvips binaries — no system image libraries
+to install.
 
 ## Dev Postgres with TLS
 
@@ -28,15 +29,18 @@ docker compose -f dev/compose.yml up -d   # postgres:18 on 127.0.0.1:5433, ssl=o
 ## Run it
 
 ```bash
+pnpm install
 cp .env.example .env
 set -a; . ./.env; set +a
 
-cargo run --bin see -- admin create-user --email you@example.com --handle you
-cargo run --bin see -- admin invite            # prints a one-time code
+pnpm dev admin create-user --email you@example.com --handle you
+pnpm dev admin invite            # prints a one-time code
 
-cargo run --bin see -- api                     # http://127.0.0.1:8080
-cargo run --bin see -- worker                  # separate terminal
+pnpm dev api                     # http://127.0.0.1:8080
+pnpm dev worker                  # separate terminal
 ```
+
+After `pnpm build`, `node dist/src/bin/see.js <cmd>` runs the compiled build.
 
 `DATABASE_URL` from `.env.example` uses `sslmode=verify-full&sslrootcert=dev/tls/ca.crt`
 (relative to the repo root). A plaintext alternative is commented in the file.
@@ -50,16 +54,17 @@ optional and simply disables replication when unset.
 
 ```bash
 export TEST_DATABASE_URL="postgres://see:see_dev_only@localhost:5433/see?sslmode=verify-full&sslrootcert=$PWD/dev/tls/ca.crt"
-cargo test
+pnpm test
 ```
 
-- Without `TEST_DATABASE_URL`, the integration tests **skip** (they print why).
+- Without `TEST_DATABASE_URL`, the integration tests **skip**.
 - Unit tests cover crypto (Argon2 round-trip, token uniqueness), the image
-  pipeline (WebP output for every variant, format rejection), util, and the
-  rate limiter.
-- Integration tests hit a real Postgres and drive the actual `axum::Router` with
-  `tower::ServiceExt::oneshot`; the worker is drained with `jobs::process_once`.
-- They are **serialized** (a `tokio::sync::Mutex`) because the worker drains the
+  pipeline (WebP output for every variant, EXIF orientation, downscaling, format
+  rejection), util, the rate limiter, storage keys and job backoff.
+- Integration tests hit a real Postgres and drive the real Nest app over
+  `fetch` (it listens on an ephemeral port); the worker is drained with
+  `jobs.processOnce`.
+- They are **serialized** (a promise-chain mutex) because the worker drains the
   shared job queue globally, and they use randomly-seeded image bytes so content
   hashes never collide across runs. Cleanup is explicit and by sha.
 - The tests use the database as-is (no schema isolation); point them at a
@@ -67,15 +72,14 @@ cargo test
 
 ## Database / migrations
 
-- `sqlx::migrate!` embeds `migrations/` at compile time and runs at startup under
-  a `pg_advisory_lock`.
+- `migrations/*.sql` are applied at startup (api, worker and `admin`) by
+  `src/database/db.ts` under a `pg_advisory_lock`; applied files are recorded in
+  `schema_migrations`. New migrations are just new numbered files.
 - Changing an already-applied migration means resetting the database:
   ```bash
   psql -h 127.0.0.1 -p 5433 -U see -d postgres -c "drop database see;" -c "create database see;"
   ```
-  The next `see api` / `cargo test` run re-applies the schema.
-- Queries use the **runtime** `sqlx::query_as` API (not the compile-time macros),
-  so no live database is needed to `cargo build`.
+  The next `see api` / `pnpm test` run re-applies the schema.
 
 ## Docker
 
@@ -85,11 +89,9 @@ docker run --rm --entrypoint id see-api:dev          # uid=10001(see)
 docker run --rm see-api:dev --help
 ```
 
-The image is a multi-stage build (`rust:1.92-bookworm` → `debian:bookworm-slim`),
-166 MB, running as uid 10001 to match the k8s `securityContext`. It ships
-`ca-certificates` for Postgres/R2 TLS. BuildKit cache mounts are used for the
-cargo registry and `target/`, so the first build is slow (~7 min) and later ones
-are fast.
+The image is a multi-stage build (`node:22-bookworm-slim` for build and runtime),
+running as uid 10001 to match the k8s `securityContext`. It ships
+`ca-certificates` for Postgres/R2 TLS and the `migrations/` directory.
 
 ## TLS lesson worth remembering (`verify-full`)
 
@@ -113,5 +115,5 @@ psql "$DATABASE_URL" -c "select kind, status, attempts from jobs order by id des
 psql "$DATABASE_URL" -c "select variant, width, height from blob_derivatives;"
 
 # tail the worker's structured log
-RUST_LOG=info cargo run --bin see -- worker
+LOG_LEVEL=info pnpm dev worker
 ```

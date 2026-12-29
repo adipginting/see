@@ -33,8 +33,8 @@ you are about to change one of these, read the rationale first.
 - **Object storage history.** MinIO Community Edition is effectively dead
   (features stripped 2025, repo archived Apr 2026); RustFS is brand new (1.0 GA
   Sep 2026) and aimed at AI data centres. Conclusion: **don't self-host an object
-  store** for 20 users. Use the S3 *protocol* via `object_store`, point it at
-  Cloudflare R2.
+  store** for 20 users. Use the S3 *protocol* via the AWS SDK S3 client, point it
+  at Cloudflare R2.
 - **Storage model = disk-first + async replication to R2.**
   - Reads always come from local disk (fast).
   - The worker replicates **originals only** to R2; derivatives are rebuildable.
@@ -56,16 +56,17 @@ you are about to change one of these, read the rationale first.
   Built asynchronously by the worker.
 - **Input formats: JPEG and PNG only.** HEIC is rejected (iPhone Safari normally
   transcodes on upload, so this is usually invisible). This keeps the pipeline
-  **pure Rust** — no libvips, no libheif, no system image libraries. `image-webp`
-  0.2 now encodes lossy WebP, which is why this works.
+  **pure JS/native-prebuilt** — `sharp` (libvips with prebuilt binaries, no system
+  image libraries to install) handles decode, EXIF orientation, Lanczos3 resize and
+  WebP encoding; HEIC/HEIF is still rejected at the API edge.
 - **EXIF orientation is applied; metadata is stripped from derivatives.** The
   original is preserved byte-for-byte.
 - **Upload path:** `multipart/form-data`, **one file per request**, always through
-  axum (no presigned upload, since storage is local-first). Magic-byte sniffing is
+  the API server (no presigned upload, since storage is local-first). Magic-byte sniffing is
   mandatory (never trust `Content-Type`), plus an 80 MP decompression-bomb cap
   read from the header before any full decode. The response is `202` with
   `status: "processing"`.
-- **Serving:** axum streams files. Derivatives are content-addressed and therefore
+- **Serving:** the API streams files. Derivatives are content-addressed and therefore
   **immutable** (`Cache-Control: private, max-age=31536000, immutable`, `ETag`).
   Originals require auth and are sent as attachments.
 

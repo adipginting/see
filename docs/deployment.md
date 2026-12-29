@@ -12,7 +12,7 @@ Target: a **single-node k3s** VPS (Traefik, `local-path`, no cert-manager) plus 
 deploy/k3s/
   base/                     Kustomize base (namespace `see`)
     namespace.yaml          Namespace see
-    configmap.yaml          MEDIA_ROOT, PUBLIC_BASE_URL, WEB_ORIGIN, RUST_LOG, TTLs, R2 endpoint/bucket
+    configmap.yaml          MEDIA_ROOT, PUBLIC_BASE_URL, WEB_ORIGIN, LOG_LEVEL, TTLs, R2 endpoint/bucket
     media-pvc.yaml          local-path PVC `media` (200Gi)
     api-deployment.yaml     `see api`, mounts media, /healthz + /readyz
     worker-deployment.yaml  `see worker`, mounts media, higher memory limit
@@ -117,9 +117,10 @@ kubectl -n see create secret docker-registry ghcr-cred \
   replication is the real durability.
 - **Migrations run at startup** under `pg_advisory_lock`, so api and worker
   restarting together is safe.
-- **Debug builds are slow** — deriving three variants of a 25 MB photo took
-  several seconds unoptimized, ~1 s optimized. Always ship `--release` (the
-  Dockerfile does).
+- **Image decode memory** — `sharp`/libvips holds decoded bitmaps in native
+  memory outside the V8 heap, so the worker's 1 Gi container limit is the real
+  bound for a 25 MB / ~80 MP source. If you see OOMKills on large uploads, raise
+  that limit (or lower the 80 MP cap in `src/photos/photos.service.ts`).
 - **Single node = single failure domain.** k3s adds no availability here; the
   backups and R2 are the resilience.
 

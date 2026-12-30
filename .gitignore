@@ -1,7 +1,6 @@
 /node_modules
 /dist
 .env
-deploy/k3s/secrets.yaml
 .data/
 
 # Local TLS material: keys must never be committed.

@@ -22,14 +22,12 @@ you are about to change one of these, read the rationale first.
 
 ## Deployment & infrastructure
 
-- **k3s on a single VPS**, Postgres on a **separate VPS** (latest Postgres, 18).
-  - Single node ⇒ `local-path` StorageClass is fine. RWO is per-*node*, so the
-    api and worker can both mount the same `media` PVC.
-  - Traefik (k3s bundled) is the ingress; **no cert-manager** — TLS via Traefik's
-    built-in ACME (`HelmChartConfig`).
-  - Manifests managed with **Kustomize** (`deploy/k3s/base` + `overlays/prod`).
-  - Images: **Docker Hub** (username still to be decided; manifests currently say
-    `ghcr.io/CHANGE_ME`).
+- **API + worker on a single VPS**, Postgres on a **separate VPS** (latest
+  Postgres, 18).
+  - API and worker share one local media volume; the api serves `/api`, `/media`,
+    `/s` and the rest is the web frontend, all behind one TLS-terminating reverse
+    proxy on the same origin (first-party session cookies, no CORS).
+  - Deployment manifests are not in the repo yet (the k3s set was removed).
 - **Object storage history.** MinIO Community Edition is effectively dead
   (features stripped 2025, repo archived Apr 2026); RustFS is brand new (1.0 GA
   Sep 2026) and aimed at AI data centres. Conclusion: **don't self-host an object

@@ -2,15 +2,14 @@
 
 ## Blocking a real deploy
 
-- **Registry:** Docker Hub username (or stay on GHCR). Replace `ghcr.io/CHANGE_ME`
-  in `deploy/k3s/base/*.yaml`, `overlays/prod/kustomization.yaml`, and
-  `bootstrap/admin-job.yaml`. Then create the pull secret.
-- **kubeconfig / target cluster:** local `t14` for the smoke test vs the VPS.
-- **Hostname:** replace `see.example.com` in `base/configmap.yaml`,
-  `base/ingress.yaml`, `overlays/prod/kustomization.yaml`.
-- **Database endpoint + credentials:** DB VPS hostname, and `see-secrets`.
-- **`web` image:** the frontend does not exist yet, so the `web` Deployment has no
-  image. Deploy api + worker first, or remove `web` from the base until then.
+- **Deployment target:** the k3s manifests were removed; decide how api + worker
+  are deployed (compose / systemd / a new orchestrator setup).
+- **Registry:** Docker Hub username (or stay on GHCR). Build and push the image
+  from the `Dockerfile`.
+- **Hostname:** e.g. `see.example.com` for `PUBLIC_BASE_URL` / reverse proxy.
+- **Database endpoint + credentials:** DB VPS hostname for `DATABASE_URL`
+  (`sslmode=verify-full`).
+- **Frontend:** the web app does not exist yet; deploy api + worker first.
 
 ## Known gaps in the backend
 
@@ -26,20 +25,6 @@
 - **Likes / comments / search / tags** were explicitly deferred from v1.
 - **Admin UI** is not designed; `/admin` is in the route plan only.
 - **Profile endpoint** updates display name/handle and password; no avatar yet.
-
-## Testing the k3s path (local `t14`)
-
-Decisions already sketched, not executed:
-
-- **Images:** push to Docker Hub (username TBD) or `docker save | k3s ctr images import -`.
-- **DB for the in-cluster test:** the dev Postgres is bound to `127.0.0.1:5433`, so
-  pods cannot reach it. Options: republish on `0.0.0.0` and add the node IP to the
-  cert SAN (keeps `verify-full` honest), run a throwaway Postgres in-cluster, or
-  use `sslmode=require` locally (documented as local-only).
-- **Ingress locally:** `curl -H 'Host: see.local' http://<node-ip>/…`, HTTP only.
-- **`local-path` + uid 10001 + fsGroup:** expect a permission failure writing
-  `media`; plan an initContainer `chown`.
-- **Scope:** api + worker + DB only; `replicate` is a no-op without R2.
 
 ## Frontend
 

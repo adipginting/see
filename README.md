@@ -5,8 +5,8 @@ boards, browse a shared feed, and share read-only links with outsiders.
 
 - **Backend:** TypeScript on Node.js 22 — [NestJS](https://nestjs.com) on Express, `pg` for Postgres, `sharp` (libvips) for the image pipeline, the AWS SDK S3 client for R2 replication.
 - **Frontend:** TanStack Start (designed, not built yet).
-- **Target:** single-node **k3s** on a VPS; **Postgres on a separate VPS**; originals
-  replicated to **Cloudflare R2**.
+- **Target:** a VPS running the API + worker containers; **Postgres on a separate VPS**;
+  originals replicated to **Cloudflare R2**.
 - **License:** GNU General Public License v2 (`LICENSE`).
 
 ## Status at handoff
@@ -17,7 +17,6 @@ boards, browse a shared feed, and share read-only links with outsiders.
 | Background worker | Implemented (derive / replicate / gc), compiled build |
 | Tests | 14 passing (10 unit + 4 integration against real Postgres) |
 | Docker image | Built & verified locally (`see-api:ts-dev`, uid 10001) |
-| k3s manifests | Updated for the Node entrypoint, render clean, **not applied** |
 | Frontend | Not started — mockups exist (see `frontend.md`) |
 | Deploy | Blocked on: registry, hostname, DB endpoint |
 
@@ -28,7 +27,6 @@ boards, browse a shared feed, and share read-only links with outsiders.
 | [`design.md`](design.md) | Agreed design and the reasoning — the decision log |
 | [`backend.md`](backend.md) | Code layout, data model, jobs, auth, image pipeline |
 | [`api.md`](api.md) | HTTP API reference |
-| [`deployment.md`](deployment.md) | k3s, DB TLS, R2, secrets, bootstrap |
 | [`development.md`](development.md) | Local setup, tests, Docker build |
 | [`frontend.md`](frontend.md) | UI plan, routes, design language, mockups |
 | [`open-questions.md`](open-questions.md) | Undecided items and next steps |

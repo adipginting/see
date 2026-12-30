@@ -23,8 +23,8 @@ docker compose -f dev/compose.yml up -d   # postgres:18 on 127.0.0.1:5433, ssl=o
   group/world-readable key, and this avoids `sudo`).
 - Keys are git-ignored under `dev/tls/*.key`.
 
-> Regenerate the certs if you need a new SAN (e.g. to expose the DB to a local
-> k3s cluster on `192.168.x.x`).
+> Regenerate the certs if you need a new SAN (e.g. to expose the DB to another
+> host on `192.168.x.x`).
 
 ## Run it
 

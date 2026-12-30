@@ -2,7 +2,7 @@
   "name": "see",
   "version": "0.1.0",
   "private": true,
-  "license": "GPL-2.0-only",
+  "license": "GPL-2.0",
   "description": "See — photo sharing backend",
   "type": "module",
   "bin": {
